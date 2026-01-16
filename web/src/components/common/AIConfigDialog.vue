@@ -10,19 +10,23 @@
     <!-- Dialog Header Actions -->
     <template #header>
       <div class="dialog-header">
-        <span class="dialog-title">{{ $t('aiConfig.title') }}</span>
+        <span class="dialog-title">{{ $t("aiConfig.title") }}</span>
         <el-button type="primary" size="small" @click="showCreateDialog">
           <el-icon><Plus /></el-icon>
-          <span>{{ $t('aiConfig.addConfig') }}</span>
+          <span>{{ $t("aiConfig.addConfig") }}</span>
         </el-button>
       </div>
     </template>
 
     <!-- Tabs -->
-    <el-tabs v-model="activeTab" @tab-change="handleTabChange" class="config-tabs">
+    <el-tabs
+      v-model="activeTab"
+      @tab-change="handleTabChange"
+      class="config-tabs"
+    >
       <el-tab-pane :label="$t('aiConfig.tabs.text')" name="text">
-        <ConfigList 
-          :configs="configs" 
+        <ConfigList
+          :configs="configs"
           :loading="loading"
           :show-test-button="true"
           @edit="handleEdit"
@@ -31,10 +35,10 @@
           @test="handleTest"
         />
       </el-tab-pane>
-      
+
       <el-tab-pane :label="$t('aiConfig.tabs.image')" name="image">
-        <ConfigList 
-          :configs="configs" 
+        <ConfigList
+          :configs="configs"
           :loading="loading"
           :show-test-button="false"
           @edit="handleEdit"
@@ -42,10 +46,10 @@
           @toggle-active="handleToggleActive"
         />
       </el-tab-pane>
-      
+
       <el-tab-pane :label="$t('aiConfig.tabs.video')" name="video">
-        <ConfigList 
-          :configs="configs" 
+        <ConfigList
+          :configs="configs"
           :loading="loading"
           :show-test-button="false"
           @edit="handleEdit"
@@ -63,19 +67,17 @@
       :close-on-click-modal="false"
       append-to-body
     >
-      <el-form
-        ref="formRef"
-        :model="form"
-        :rules="rules"
-        label-width="100px"
-      >
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
         <el-form-item :label="$t('aiConfig.form.name')" prop="name">
-          <el-input v-model="form.name" :placeholder="$t('aiConfig.form.namePlaceholder')" />
+          <el-input
+            v-model="form.name"
+            :placeholder="$t('aiConfig.form.namePlaceholder')"
+          />
         </el-form-item>
 
         <el-form-item :label="$t('aiConfig.form.provider')" prop="provider">
-          <el-select 
-            v-model="form.provider" 
+          <el-select
+            v-model="form.provider"
             :placeholder="$t('aiConfig.form.providerPlaceholder')"
             @change="handleProviderChange"
             style="width: 100%"
@@ -88,23 +90,23 @@
               :disabled="provider.disabled"
             />
           </el-select>
-          <div class="form-tip">{{ $t('aiConfig.form.providerTip') }}</div>
+          <div class="form-tip">{{ $t("aiConfig.form.providerTip") }}</div>
         </el-form-item>
 
         <el-form-item :label="$t('aiConfig.form.priority')" prop="priority">
-          <el-input-number 
-            v-model="form.priority" 
-            :min="0" 
+          <el-input-number
+            v-model="form.priority"
+            :min="0"
             :max="100"
             :step="1"
             style="width: 100%"
           />
-          <div class="form-tip">{{ $t('aiConfig.form.priorityTip') }}</div>
+          <div class="form-tip">{{ $t("aiConfig.form.priorityTip") }}</div>
         </el-form-item>
 
         <el-form-item :label="$t('aiConfig.form.model')" prop="model">
-          <el-select 
-            v-model="form.model" 
+          <el-select
+            v-model="form.model"
             :placeholder="$t('aiConfig.form.modelPlaceholder')"
             multiple
             filterable
@@ -121,26 +123,29 @@
               :value="model"
             />
           </el-select>
-          <div class="form-tip">{{ $t('aiConfig.form.modelTip') }}</div>
+          <div class="form-tip">{{ $t("aiConfig.form.modelTip") }}</div>
         </el-form-item>
 
         <el-form-item :label="$t('aiConfig.form.baseUrl')" prop="base_url">
-          <el-input v-model="form.base_url" :placeholder="$t('aiConfig.form.baseUrlPlaceholder')" />
+          <el-input
+            v-model="form.base_url"
+            :placeholder="$t('aiConfig.form.baseUrlPlaceholder')"
+          />
           <div class="form-tip">
-            {{ $t('aiConfig.form.baseUrlTip') }}
-            <br>
-            {{ $t('aiConfig.form.fullEndpoint') }}: {{ fullEndpointExample }}
+            {{ $t("aiConfig.form.baseUrlTip") }}
+            <br />
+            {{ $t("aiConfig.form.fullEndpoint") }}: {{ fullEndpointExample }}
           </div>
         </el-form-item>
 
         <el-form-item :label="$t('aiConfig.form.apiKey')" prop="api_key">
-          <el-input 
-            v-model="form.api_key" 
-            type="password" 
+          <el-input
+            v-model="form.api_key"
+            type="password"
             show-password
             :placeholder="$t('aiConfig.form.apiKeyPlaceholder')"
           />
-          <div class="form-tip">{{ $t('aiConfig.form.apiKeyTip') }}</div>
+          <div class="form-tip">{{ $t("aiConfig.form.apiKeyTip") }}</div>
         </el-form-item>
 
         <el-form-item v-if="isEdit" :label="$t('aiConfig.form.isActive')">
@@ -149,10 +154,17 @@
       </el-form>
 
       <template #footer>
-        <el-button @click="editDialogVisible = false">{{ $t('common.cancel') }}</el-button>
-        <el-button v-if="form.service_type === 'text'" @click="testConnection" :loading="testing">{{ $t('aiConfig.actions.test') }}</el-button>
+        <el-button @click="editDialogVisible = false">{{
+          $t("common.cancel")
+        }}</el-button>
+        <el-button
+          v-if="form.service_type === 'text'"
+          @click="testConnection"
+          :loading="testing"
+          >{{ $t("aiConfig.actions.test") }}</el-button
+        >
         <el-button type="primary" @click="handleSubmit" :loading="submitting">
-          {{ isEdit ? $t('common.save') : $t('common.create') }}
+          {{ isEdit ? $t("common.save") : $t("common.create") }}
         </el-button>
       </template>
     </el-dialog>
@@ -160,327 +172,370 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, watch } from 'vue'
-import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
-import { Plus } from '@element-plus/icons-vue'
-import { aiAPI } from '@/api/ai'
-import type { AIServiceConfig, AIServiceType, CreateAIConfigRequest, UpdateAIConfigRequest } from '@/types/ai'
-import ConfigList from '@/views/settings/components/ConfigList.vue'
+import { ref, reactive, computed, watch } from "vue";
+import {
+  ElMessage,
+  ElMessageBox,
+  type FormInstance,
+  type FormRules,
+} from "element-plus";
+import { Plus } from "@element-plus/icons-vue";
+import { aiAPI } from "@/api/ai";
+import type {
+  AIServiceConfig,
+  AIServiceType,
+  CreateAIConfigRequest,
+  UpdateAIConfigRequest,
+} from "@/types/ai";
+import ConfigList from "@/views/settings/components/ConfigList.vue";
 
 const props = defineProps<{
-  modelValue: boolean
-}>()
+  modelValue: boolean;
+}>();
 
 const emit = defineEmits<{
-  'update:modelValue': [value: boolean]
-}>()
+  "update:modelValue": [value: boolean];
+}>();
 
 const visible = computed({
   get: () => props.modelValue,
-  set: (val) => emit('update:modelValue', val)
-})
+  set: (val) => emit("update:modelValue", val),
+});
 
-const activeTab = ref<AIServiceType>('text')
-const loading = ref(false)
-const configs = ref<AIServiceConfig[]>([])
-const editDialogVisible = ref(false)
-const isEdit = ref(false)
-const editingId = ref<number>()
-const formRef = ref<FormInstance>()
-const submitting = ref(false)
-const testing = ref(false)
+const activeTab = ref<AIServiceType>("text");
+const loading = ref(false);
+const configs = ref<AIServiceConfig[]>([]);
+const editDialogVisible = ref(false);
+const isEdit = ref(false);
+const editingId = ref<number>();
+const formRef = ref<FormInstance>();
+const submitting = ref(false);
+const testing = ref(false);
 
-const form = reactive<CreateAIConfigRequest & { is_active?: boolean, provider?: string }>({
-  service_type: 'text',
-  provider: '',
-  name: '',
-  base_url: '',
-  api_key: '',
+const form = reactive<
+  CreateAIConfigRequest & { is_active?: boolean; provider?: string }
+>({
+  service_type: "text",
+  provider: "",
+  name: "",
+  base_url: "",
+  api_key: "",
   model: [],
   priority: 0,
-  is_active: true
-})
+  is_active: true,
+});
 
 // Provider configs
 interface ProviderConfig {
-  id: string
-  name: string
-  models: string[]
-  disabled?: boolean
+  id: string;
+  name: string;
+  models: string[];
+  disabled?: boolean;
 }
 
 const providerConfigs: Record<AIServiceType, ProviderConfig[]> = {
   text: [
-    { id: 'openai', name: 'OpenAI', models: ['gpt-5.2', 'gemini-3-pro-preview'] },
-    { 
-      id: 'chatfire', 
-      name: 'Chatfire', 
+    {
+      id: "openrouter",
+      name: "OpenRouter",
       models: [
-        'gpt-4o',
-        'claude-sonnet-4-5-20250929',
-        'doubao-seed-1-8-251228',
-        'kimi-k2-thinking',
-        'gemini-3-pro',
-        'gemini-2.5-pro',
-        'gemini-3-pro-preview'
-      ]
+        "anthropic/claude-sonnet-4.5",
+        "anthropic/claude-opus-4.5",
+        "anthropic/claude-haiku-4.5",
+        "openai/gpt-5.2",
+        "google/gemini-3-flash-preview",
+        "google/gemini-3-pro-preview",
+        "deepseek/deepseek-v3.2",
+        "x-ai/grok-4.1-fast",
+        "z-ai/glm-4.7",
+      ],
     },
-    { 
-      id: 'gemini', 
-      name: 'Google Gemini', 
-      models: ['gemini-2.5-pro', 'gemini-3-pro-preview']
-    }
+    {
+      id: "volcengine",
+      name: "火山引擎",
+      models: [
+        "doubao-seed-1-8-251228",
+        "doubao-seed-1-6-251015",
+        "deepseek-v3-2-251201",
+        "glm-4-7-251222",
+      ],
+    },
+    {
+      id: "aliyun",
+      name: "阿里云",
+      models: [
+        "qwen3-max",
+        "qwen3-vl-plus",
+        "qwen3-vl-flash",
+        "qwen-plus-2025-12-01",
+        "qwen-flash",
+        "deepseek-v3.2",
+        "glm-4.7",
+        "kimi-k2-thinking",
+        "Moonshot-Kimi-K2-Instruct",
+      ],
+    },
   ],
   image: [
-    { 
-      id: 'volcengine', 
-      name: '火山引擎', 
-      models: ['doubao-seedream-4-5-251128', 'doubao-seedream-4-0-250828']
+    {
+      id: "volcengine",
+      name: "火山引擎",
+      models: ["doubao-seedream-4-5-251128", "doubao-seedream-4-0-250828"],
     },
-    { 
-      id: 'chatfire', 
-      name: 'Chatfire', 
-      models: ['doubao-seedream-4-5-251128', 'nano-banana-pro']
+    {
+      id: "openrouter",
+      name: "OpenRouter",
+      models: [
+        "google/gemini-3-pro-image-preview",
+        "google/gemini-2.5-flash-image",
+        "bytedance-seed/seedream-4.5",
+        "openai/gpt-5-image",
+        "openai/gpt-5-image-mini",
+        "black-forest-labs/flux.2-max",
+      ],
     },
-    { 
-      id: 'gemini', 
-      name: 'Google Gemini', 
-      models: ['gemini-3-pro-image-preview']
+    {
+      id: "aliyun",
+      name: "阿里云",
+      models: [
+        "qwen-image-max",
+        "qwen-image-plus-2026-01-09",
+        "qwen-image-edit-plus",
+        "wan2.6-t2i",
+        "wan2.6-image",
+        "flux-dev"
+      ],
     },
-    { id: 'openai', name: 'OpenAI', models: ['dall-e-3', 'dall-e-2'] }
   ],
   video: [
-    { 
-      id: 'volces', 
-      name: '火山引擎', 
+    {
+      id: "volcengine",
+      name: "火山引擎",
       models: [
-        'doubao-seedance-1-5-pro-251215',
-        'doubao-seedance-1-0-lite-i2v-250428',
-        'doubao-seedance-1-0-lite-t2v-250428',
-        'doubao-seedance-1-0-pro-250528',
-        'doubao-seedance-1-0-pro-fast-251015'
-      ]
+        "doubao-seedance-1-5-pro-251215",
+        "doubao-seedance-1-0-lite-i2v-250428",
+        "doubao-seedance-1-0-lite-t2v-250428",
+        "doubao-seedance-1-0-pro-250528",
+        "doubao-seedance-1-0-pro-fast-251015",
+      ],
     },
-    { 
-      id: 'chatfire', 
-      name: 'Chatfire', 
-      models: [
-        'doubao-seedance-1-5-pro-251215',
-        'doubao-seedance-1-0-lite-i2v-250428',
-        'doubao-seedance-1-0-lite-t2v-250428',
-        'doubao-seedance-1-0-pro-250528',
-        'doubao-seedance-1-0-pro-fast-251015',
-        'sora',
-        'sora-pro'
-      ]
+    {
+      id: "aliyun",
+      name: "阿里云",
+      models: ["wan2.6-i2v", "wan2.6-r2v", "wan2.6-t2v", "glm-4-7-251222"],
     },
-    { id: 'openai', name: 'OpenAI', models: ['sora-2', 'sora-2-pro'] }
-  ]
-}
+  ],
+};
 
 const availableProviders = computed(() => {
-  return providerConfigs[form.service_type] || []
-})
+  return providerConfigs[form.service_type] || [];
+});
 
 const availableModels = computed(() => {
-  if (!form.provider) return []
-  const provider = availableProviders.value.find(p => p.id === form.provider)
-  return provider?.models || []
-})
+  if (!form.provider) return [];
+  const provider = availableProviders.value.find((p) => p.id === form.provider);
+  return provider?.models || [];
+});
 
 const fullEndpointExample = computed(() => {
-  const baseUrl = form.base_url || 'https://api.example.com'
-  const provider = form.provider
-  const serviceType = form.service_type
-  
-  let endpoint = ''
-  
-  if (serviceType === 'text') {
-    if (provider === 'gemini' || provider === 'google') {
-      endpoint = '/v1beta/models/{model}:generateContent'
+  const baseUrl = form.base_url || "https://api.example.com";
+  const provider = form.provider;
+  const serviceType = form.service_type;
+
+  let endpoint = "";
+
+  if (serviceType === "text") {
+    if (provider === "gemini" || provider === "google") {
+      endpoint = "/v1beta/models/{model}:generateContent";
     } else {
-      endpoint = '/chat/completions'
+      endpoint = "/chat/completions";
     }
-  } else if (serviceType === 'image') {
-    if (provider === 'gemini' || provider === 'google') {
-      endpoint = '/v1beta/models/{model}:generateContent'
+  } else if (serviceType === "image") {
+    if (provider === "gemini" || provider === "google") {
+      endpoint = "/v1beta/models/{model}:generateContent";
     } else {
-      endpoint = '/images/generations'
+      endpoint = "/images/generations";
     }
-  } else if (serviceType === 'video') {
-    if (provider === 'chatfire') {
-      endpoint = '/video/generations'
-    } else if (provider === 'doubao' || provider === 'volcengine' || provider === 'volces') {
-      endpoint = '/contents/generations/tasks'
-    } else if (provider === 'openai') {
-      endpoint = '/videos'
+  } else if (serviceType === "video") {
+    if (provider === "volcengine") {
+      endpoint = "/contents/generations/tasks";
+    } else if (provider === "openai") {
+      endpoint = "/videos";
     } else {
-      endpoint = '/video/generations'
+      endpoint = "/video/generations";
     }
   }
-  
-  return baseUrl + endpoint
-})
+
+  return baseUrl + endpoint;
+});
 
 const rules: FormRules = {
-  name: [{ required: true, message: '请输入配置名称', trigger: 'blur' }],
-  provider: [{ required: true, message: '请选择厂商', trigger: 'change' }],
+  name: [{ required: true, message: "请输入配置名称", trigger: "blur" }],
+  provider: [{ required: true, message: "请选择厂商", trigger: "change" }],
   base_url: [
-    { required: true, message: '请输入 Base URL', trigger: 'blur' },
-    { type: 'url', message: '请输入正确的 URL 格式', trigger: 'blur' }
+    { required: true, message: "请输入 Base URL", trigger: "blur" },
+    { type: "url", message: "请输入正确的 URL 格式", trigger: "blur" },
   ],
-  api_key: [{ required: true, message: '请输入 API Key', trigger: 'blur' }],
-  model: [{
-    required: true,
-    message: '请至少选择一个模型',
-    trigger: 'change',
-    validator: (rule: any, value: any, callback: any) => {
-      if (Array.isArray(value) && value.length > 0) {
-        callback()
-      } else if (typeof value === 'string' && value.length > 0) {
-        callback()
-      } else {
-        callback(new Error('请至少选择一个模型'))
-      }
-    }
-  }]
-}
+  api_key: [{ required: true, message: "请输入 API Key", trigger: "blur" }],
+  model: [
+    {
+      required: true,
+      message: "请至少选择一个模型",
+      trigger: "change",
+      validator: (rule: any, value: any, callback: any) => {
+        if (Array.isArray(value) && value.length > 0) {
+          callback();
+        } else if (typeof value === "string" && value.length > 0) {
+          callback();
+        } else {
+          callback(new Error("请至少选择一个模型"));
+        }
+      },
+    },
+  ],
+};
 
 const loadConfigs = async () => {
-  loading.value = true
+  loading.value = true;
   try {
-    configs.value = await aiAPI.list(activeTab.value)
+    configs.value = await aiAPI.list(activeTab.value);
   } catch (error: any) {
-    ElMessage.error(error.message || '加载失败')
+    ElMessage.error(error.message || "加载失败");
   } finally {
-    loading.value = false
+    loading.value = false;
   }
-}
+};
 
-const generateConfigName = (provider: string, serviceType: AIServiceType): string => {
+const generateConfigName = (
+  provider: string,
+  serviceType: AIServiceType
+): string => {
   const providerNames: Record<string, string> = {
-    'chatfire': 'ChatFire',
-    'openai': 'OpenAI',
-    'gemini': 'Gemini',
-    'google': 'Google'
-  }
-  
+    openai: "OpenAI",
+    openrouter: "OpenRouter",
+    volcengine: "火山引擎",
+    gemini: "Gemini",
+    google: "Google",
+  };
+
   const serviceNames: Record<AIServiceType, string> = {
-    'text': '文本',
-    'image': '图片',
-    'video': '视频'
-  }
-  
-  const randomNum = Math.floor(Math.random() * 10000).toString().padStart(4, '0')
-  const providerName = providerNames[provider] || provider
-  const serviceName = serviceNames[serviceType] || serviceType
-  
-  return `${providerName}-${serviceName}-${randomNum}`
-}
+    text: "文本",
+    image: "图片",
+    video: "视频",
+  };
+
+  const randomNum = Math.floor(Math.random() * 10000)
+    .toString()
+    .padStart(4, "0");
+  const providerName = providerNames[provider] || provider;
+  const serviceName = serviceNames[serviceType] || serviceType;
+
+  return `${providerName}-${serviceName}-${randomNum}`;
+};
 
 const showCreateDialog = () => {
-  isEdit.value = false
-  editingId.value = undefined
-  resetForm()
-  form.service_type = activeTab.value
-  form.provider = 'chatfire'
-  form.base_url = 'https://api.chatfire.site/v1'
-  form.name = generateConfigName('chatfire', activeTab.value)
-  editDialogVisible.value = true
-}
+  isEdit.value = false;
+  editingId.value = undefined;
+  resetForm();
+  form.service_type = activeTab.value;
+  form.provider = "openrouter";
+  form.base_url = "https://openrouter.ai/api/v1";
+  form.name = generateConfigName("openrouter", activeTab.value);
+  editDialogVisible.value = true;
+};
 
 const handleEdit = (config: AIServiceConfig) => {
-  isEdit.value = true
-  editingId.value = config.id
-  
+  isEdit.value = true;
+  editingId.value = config.id;
+
   Object.assign(form, {
     service_type: config.service_type,
-    provider: config.provider || 'chatfire',
+    provider: config.provider || "openrouter",
     name: config.name,
     base_url: config.base_url,
     api_key: config.api_key,
     model: Array.isArray(config.model) ? config.model : [config.model],
     priority: config.priority || 0,
-    is_active: config.is_active
-  })
-  editDialogVisible.value = true
-}
+    is_active: config.is_active,
+  });
+  editDialogVisible.value = true;
+};
 
 const handleDelete = async (config: AIServiceConfig) => {
   try {
-    await ElMessageBox.confirm('确定要删除该配置吗？', '警告', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning'
-    })
-    
-    await aiAPI.delete(config.id)
-    ElMessage.success('删除成功')
-    loadConfigs()
+    await ElMessageBox.confirm("确定要删除该配置吗？", "警告", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning",
+    });
+
+    await aiAPI.delete(config.id);
+    ElMessage.success("删除成功");
+    loadConfigs();
   } catch (error: any) {
-    if (error !== 'cancel') {
-      ElMessage.error(error.message || '删除失败')
+    if (error !== "cancel") {
+      ElMessage.error(error.message || "删除失败");
     }
   }
-}
+};
 
 const handleToggleActive = async (config: AIServiceConfig) => {
   try {
-    const newActiveState = !config.is_active
-    await aiAPI.update(config.id, { is_active: newActiveState })
-    ElMessage.success(newActiveState ? '已启用配置' : '已禁用配置')
-    await loadConfigs()
+    const newActiveState = !config.is_active;
+    await aiAPI.update(config.id, { is_active: newActiveState });
+    ElMessage.success(newActiveState ? "已启用配置" : "已禁用配置");
+    await loadConfigs();
   } catch (error: any) {
-    ElMessage.error(error.message || '操作失败')
+    ElMessage.error(error.message || "操作失败");
   }
-}
+};
 
 const testConnection = async () => {
-  if (!formRef.value) return
-  
-  const valid = await formRef.value.validate().catch(() => false)
-  if (!valid) return
-  
-  testing.value = true
+  if (!formRef.value) return;
+
+  const valid = await formRef.value.validate().catch(() => false);
+  if (!valid) return;
+
+  testing.value = true;
   try {
     await aiAPI.testConnection({
       base_url: form.base_url,
       api_key: form.api_key,
       model: form.model,
-      provider: form.provider
-    })
-    ElMessage.success('连接测试成功！')
+      provider: form.provider,
+    });
+    ElMessage.success("连接测试成功！");
   } catch (error: any) {
-    ElMessage.error(error.message || '连接测试失败')
+    ElMessage.error(error.message || "连接测试失败");
   } finally {
-    testing.value = false
+    testing.value = false;
   }
-}
+};
 
 const handleTest = async (config: AIServiceConfig) => {
-  testing.value = true
+  testing.value = true;
   try {
     await aiAPI.testConnection({
       base_url: config.base_url,
       api_key: config.api_key,
       model: config.model,
-      provider: config.provider
-    })
-    ElMessage.success('连接测试成功！')
+      provider: config.provider,
+    });
+    ElMessage.success("连接测试成功！");
   } catch (error: any) {
-    ElMessage.error(error.message || '连接测试失败')
+    ElMessage.error(error.message || "连接测试失败");
   } finally {
-    testing.value = false
+    testing.value = false;
   }
-}
+};
 
 const handleSubmit = async () => {
-  if (!formRef.value) return
-  
+  if (!formRef.value) return;
+
   await formRef.value.validate(async (valid) => {
-    if (!valid) return
-    
-    submitting.value = true
+    if (!valid) return;
+
+    submitting.value = true;
     try {
       if (isEdit.value && editingId.value) {
         const updateData: UpdateAIConfigRequest = {
@@ -490,65 +545,65 @@ const handleSubmit = async () => {
           api_key: form.api_key,
           model: form.model,
           priority: form.priority,
-          is_active: form.is_active
-        }
-        await aiAPI.update(editingId.value, updateData)
-        ElMessage.success('更新成功')
+          is_active: form.is_active,
+        };
+        await aiAPI.update(editingId.value, updateData);
+        ElMessage.success("更新成功");
       } else {
-        await aiAPI.create(form)
-        ElMessage.success('创建成功')
+        await aiAPI.create(form);
+        ElMessage.success("创建成功");
       }
-      
-      editDialogVisible.value = false
-      loadConfigs()
+
+      editDialogVisible.value = false;
+      loadConfigs();
     } catch (error: any) {
-      ElMessage.error(error.message || '操作失败')
+      ElMessage.error(error.message || "操作失败");
     } finally {
-      submitting.value = false
+      submitting.value = false;
     }
-  })
-}
+  });
+};
 
 const handleTabChange = (tabName: string | number) => {
-  activeTab.value = tabName as AIServiceType
-  loadConfigs()
-}
+  activeTab.value = tabName as AIServiceType;
+  loadConfigs();
+};
 
 const handleProviderChange = () => {
-  form.model = []
-  
-  if (form.provider === 'gemini' || form.provider === 'google') {
-    form.base_url = 'https://api.chatfire.site'
+  form.model = [];
+
+  if (form.provider === "openrouter") {
+    form.base_url = "https://openrouter.ai/api/v1";
   } else {
-    form.base_url = 'https://api.chatfire.site/v1'
+    form.base_url = "https://ark.cn-beijing.volces.com";
   }
-  
+
   if (!isEdit.value) {
-    form.name = generateConfigName(form.provider, form.service_type)
+    form.name = generateConfigName(form.provider, form.service_type);
   }
-}
+};
 
 const resetForm = () => {
-  const serviceType = form.service_type || 'text'
+  const serviceType = form.service_type || "text";
   Object.assign(form, {
     service_type: serviceType,
-    provider: '',
-    name: '',
-    base_url: '',
-    api_key: '',
+    provider: "",
+    name: "",
+    base_url: "",
+    api_key: "",
     model: [],
     priority: 0,
-    is_active: true
-  })
-  formRef.value?.resetFields()
-}
+    is_active: true,
+  });
+  formRef.value?.resetFields();
+};
 
 // Load configs when dialog opens
 watch(visible, (val) => {
   if (val) {
-    loadConfigs()
+    loadConfigs();
   }
-})
+});
 </script>
 
 <style scoped>

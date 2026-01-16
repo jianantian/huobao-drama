@@ -551,14 +551,38 @@ func (s *DramaService) SaveEpisodes(dramaID string, req *SaveEpisodesRequest) er
 		return err
 	}
 
-	// 删除旧剧集
-	if err := s.db.Where("drama_id = ?", dramaIDUint).Delete(&models.Episode{}).Error; err != nil {
-		s.log.Errorw("Failed to delete old episodes", "error", err)
+	// 读取现有剧集，避免重复保存导致分镜丢失
+	var existingEpisodes []models.Episode
+	if err := s.db.Where("drama_id = ?", dramaIDUint).Find(&existingEpisodes).Error; err != nil {
+		s.log.Errorw("Failed to load existing episodes", "error", err)
 		return err
 	}
 
-	// 创建新剧集（不包含场景，场景由后续步骤生成）
+	existingByNumber := make(map[int]*models.Episode, len(existingEpisodes))
+	for i := range existingEpisodes {
+		existingByNumber[existingEpisodes[i].EpisodeNum] = &existingEpisodes[i]
+	}
+
+	incomingNums := make([]int, 0, len(req.Episodes))
+
+	// 更新或创建剧集（不包含场景，场景由后续步骤生成）
 	for _, ep := range req.Episodes {
+		incomingNums = append(incomingNums, ep.EpisodeNum)
+
+		if existing, ok := existingByNumber[ep.EpisodeNum]; ok {
+			updates := map[string]interface{}{
+				"title":          ep.Title,
+				"description":    ep.Description,
+				"script_content": ep.ScriptContent,
+				"duration":       ep.Duration,
+			}
+
+			if err := s.db.Model(existing).Updates(updates).Error; err != nil {
+				s.log.Errorw("Failed to update episode", "error", err, "episode", ep.EpisodeNum)
+			}
+			continue
+		}
+
 		episode := models.Episode{
 			DramaID:       dramaIDUint,
 			EpisodeNum:    ep.EpisodeNum,
@@ -572,6 +596,15 @@ func (s *DramaService) SaveEpisodes(dramaID string, req *SaveEpisodesRequest) er
 		if err := s.db.Create(&episode).Error; err != nil {
 			s.log.Errorw("Failed to create episode", "error", err, "episode", ep.EpisodeNum)
 			continue
+		}
+	}
+
+	// 删除不再需要的剧集，避免残留旧集
+	if len(incomingNums) > 0 {
+		if err := s.db.Where("drama_id = ? AND episode_number NOT IN ?", dramaIDUint, incomingNums).
+			Delete(&models.Episode{}).Error; err != nil {
+			s.log.Errorw("Failed to delete removed episodes", "error", err)
+			return err
 		}
 	}
 

@@ -58,8 +58,8 @@
 
       <el-form-item :label="$t('imageDialog.aiService')">
         <el-select v-model="form.provider" :placeholder="$t('imageDialog.selectService')">
-          <el-option label="OpenAI/DALL-E" value="openai" />
-          <el-option label="Stable Diffusion" value="stable_diffusion" />
+          <el-option label="OpenRouter" value="openrouter" />
+          <el-option label="火山引擎" value="volcengine" />
         </el-select>
       </el-form-item>
 
@@ -71,36 +71,19 @@
         </el-select>
       </el-form-item>
 
-      <el-form-item :label="$t('imageDialog.imageQuality')" v-if="form.provider === 'openai'">
+      <el-form-item :label="$t('imageDialog.imageQuality')" v-if="form.provider === 'openrouter'">
         <el-radio-group v-model="form.quality">
           <el-radio label="standard">{{ $t('imageDialog.standard') }}</el-radio>
           <el-radio label="hd">{{ $t('imageDialog.hd') }}</el-radio>
         </el-radio-group>
       </el-form-item>
 
-      <el-form-item :label="$t('imageDialog.style')" v-if="form.provider === 'openai'">
+      <el-form-item :label="$t('imageDialog.style')" v-if="form.provider === 'openrouter'">
         <el-radio-group v-model="form.style">
           <el-radio label="vivid">{{ $t('imageDialog.vivid') }}</el-radio>
           <el-radio label="natural">{{ $t('imageDialog.natural') }}</el-radio>
         </el-radio-group>
       </el-form-item>
-
-      <el-collapse v-if="form.provider === 'stable_diffusion'">
-        <el-collapse-item :title="$t('imageDialog.advancedSettings')" name="advanced">
-          <el-form-item :label="$t('imageDialog.samplingSteps')">
-            <el-slider v-model="form.steps" :min="10" :max="50" :marks="stepsMarks" />
-          </el-form-item>
-
-          <el-form-item :label="$t('imageDialog.promptRelevance')">
-            <el-slider v-model="form.cfg_scale" :min="1" :max="20" :step="0.5" :marks="cfgMarks" />
-          </el-form-item>
-
-          <el-form-item :label="$t('imageDialog.randomSeed')">
-            <el-input-number v-model="form.seed" :min="-1" :placeholder="$t('imageDialog.leaveBlankRandom')" />
-            <span class="form-tip">{{ $t('imageDialog.seedTip') }}</span>
-          </el-form-item>
-        </el-collapse-item>
-      </el-collapse>
     </el-form>
 
     <template #footer>
@@ -149,13 +132,10 @@ const form = reactive<GenerateImageRequest>({
   scene_id: undefined,
   prompt: '',
   negative_prompt: '',
-  provider: 'openai',
+  provider: 'openrouter',
   size: '1024x1024',
   quality: 'standard',
-  style: 'vivid',
-  steps: 30,
-  cfg_scale: 7.5,
-  seed: undefined
+  style: 'vivid'
 })
 
 const rules: FormRules = {
@@ -168,20 +148,6 @@ const rules: FormRules = {
   ]
 }
 
-const stepsMarks = {
-  10: '10',
-  20: '20',
-  30: '30',
-  40: '40',
-  50: '50'
-}
-
-const cfgMarks = {
-  1: t('imageDialog.weak'),
-  7.5: t('imageDialog.moderate'),
-  15: t('imageDialog.strong'),
-  20: t('imageDialog.veryStrong')
-}
 
 watch(() => props.modelValue, (val) => {
   if (val) {
@@ -264,15 +230,9 @@ const handleGenerate = async () => {
         params.size = form.size
       }
 
-      if (form.provider === 'openai') {
+      if (form.provider === 'openrouter') {
         if (form.quality) params.quality = form.quality
         if (form.style) params.style = form.style
-      }
-
-      if (form.provider === 'stable_diffusion') {
-        if (form.steps) params.steps = form.steps
-        if (form.cfg_scale) params.cfg_scale = form.cfg_scale
-        if (form.seed && form.seed > 0) params.seed = form.seed
       }
 
       await imageAPI.generateImage(params)

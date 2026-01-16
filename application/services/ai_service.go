@@ -71,7 +71,7 @@ func (s *AIService) CreateConfig(req *CreateAIConfigRequest) (*models.AIServiceC
 			} else if req.ServiceType == "image" {
 				endpoint = "/v1beta/models/{model}:generateContent"
 			}
-		case "openai":
+		case "openai", "openrouter":
 			if req.ServiceType == "text" {
 				endpoint = "/chat/completions"
 			} else if req.ServiceType == "image" {
@@ -82,18 +82,7 @@ func (s *AIService) CreateConfig(req *CreateAIConfigRequest) (*models.AIServiceC
 					queryEndpoint = "/videos/{taskId}"
 				}
 			}
-		case "chatfire":
-			if req.ServiceType == "text" {
-				endpoint = "/chat/completions"
-			} else if req.ServiceType == "image" {
-				endpoint = "/images/generations"
-			} else if req.ServiceType == "video" {
-				endpoint = "/video/generations"
-				if queryEndpoint == "" {
-					queryEndpoint = "/video/task/{taskId}"
-				}
-			}
-		case "doubao", "volcengine", "volces":
+		case "volcengine":
 			if req.ServiceType == "video" {
 				endpoint = "/contents/generations/tasks"
 				if queryEndpoint == "" {
@@ -206,7 +195,7 @@ func (s *AIService) UpdateConfig(configID uint, req *UpdateAIConfigRequest) (*mo
 			if serviceType == "text" || serviceType == "image" {
 				updates["endpoint"] = "/v1beta/models/{model}:generateContent"
 			}
-		case "openai":
+		case "openai", "openrouter":
 			if serviceType == "text" {
 				updates["endpoint"] = "/chat/completions"
 			} else if serviceType == "image" {
@@ -287,7 +276,7 @@ func (s *AIService) TestConnection(req *TestConnectionRequest) error {
 		s.log.Infow("Using Gemini client", "baseURL", req.BaseURL)
 		endpoint = "/v1beta/models/{model}:generateContent"
 		client = ai.NewGeminiClient(req.BaseURL, req.APIKey, model, endpoint)
-	case "openai", "chatfire":
+	case "openai", "chatfire", "openrouter":
 		// OpenAI 格式（包括 chatfire 等）
 		s.log.Infow("Using OpenAI-compatible client", "baseURL", req.BaseURL, "provider", req.Provider)
 		endpoint = req.Endpoint

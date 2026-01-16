@@ -61,9 +61,7 @@
 
       <el-form-item label="AI 服务">
         <el-select v-model="form.provider" placeholder="选择服务">
-          <el-option label="豆包视频" value="doubao" />
-          <el-option label="Runway" value="runway" />
-          <el-option label="Pika" value="pika" />
+          <el-option label="火山引擎" value="volcengine" />
         </el-select>
       </el-form-item>
 
@@ -111,7 +109,7 @@
             </el-select>
           </el-form-item>
 
-          <el-form-item label="风格" v-if="form.provider === 'doubao'">
+          <el-form-item label="风格" v-if="form.provider === 'volcengine'">
             <el-input v-model="form.style" placeholder="例如：电影级、动画风格" />
           </el-form-item>
 
@@ -168,7 +166,7 @@ const form = reactive<GenerateVideoRequest & { image_gen_id?: number }>({
   image_gen_id: undefined,
   image_url: '',
   prompt: '',
-  provider: 'doubao',
+  provider: 'volcengine',
   duration: 5,
   aspect_ratio: '16:9',
   motion_level: 50,

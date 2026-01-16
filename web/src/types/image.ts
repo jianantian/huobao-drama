@@ -31,7 +31,7 @@ export interface ImageGeneration {
 
 export type ImageStatus = 'pending' | 'processing' | 'completed' | 'failed'
 
-export type ImageProvider = 'openai' | 'dalle' | 'midjourney' | 'stable_diffusion' | 'sd'
+export type ImageProvider = 'openrouter' | 'volcengine'
 
 export interface GenerateImageRequest {
   scene_id?: number

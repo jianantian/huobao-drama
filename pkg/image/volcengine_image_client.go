@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
+	"strings"
 	"time"
 )
 
@@ -89,6 +91,7 @@ func (c *VolcEngineImageClient) GenerateImage(prompt string, opts ...ImageOption
 			size = "1K"
 		}
 	}
+	size = normalizeVolcEngineSize(size)
 
 	reqBody := VolcEngineImageRequest{
 		Model:                     model,
@@ -155,4 +158,39 @@ func (c *VolcEngineImageClient) GenerateImage(prompt string, opts ...ImageOption
 
 func (c *VolcEngineImageClient) GetTaskStatus(taskID string) (*ImageResult, error) {
 	return nil, fmt.Errorf("not supported for VolcEngine Seedream (synchronous generation)")
+}
+
+func normalizeVolcEngineSize(size string) string {
+	if size == "" {
+		return size
+	}
+
+	upperSize := strings.ToUpper(strings.TrimSpace(size))
+	if upperSize == "1K" {
+		return "2K"
+	}
+	if upperSize == "2K" || upperSize == "4K" {
+		return upperSize
+	}
+
+	parts := strings.Split(strings.ToLower(upperSize), "x")
+	if len(parts) != 2 {
+		return size
+	}
+
+	width, err := strconv.Atoi(strings.TrimSpace(parts[0]))
+	if err != nil {
+		return size
+	}
+
+	height, err := strconv.Atoi(strings.TrimSpace(parts[1]))
+	if err != nil {
+		return size
+	}
+
+	if width*height < 3686400 {
+		return "2K"
+	}
+
+	return size
 }

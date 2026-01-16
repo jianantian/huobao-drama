@@ -1093,7 +1093,7 @@ const defaultModelCapabilities: Record<string, Omit<VideoModelCapability, 'id' |
 // 从模型名称提取provider
 const extractProviderFromModel = (modelName: string): string => {
   if (modelName.startsWith('doubao-') || modelName.startsWith('seedance')) {
-    return 'doubao'
+    return 'volcengine'
   }
   if (modelName.startsWith('runway')) {
     return 'runway'
@@ -1111,8 +1111,8 @@ const extractProviderFromModel = (modelName: string): string => {
     return 'kling'
   }
 
-  // 默认返回doubao
-  return 'doubao'
+  // 默认返回volcengine
+  return 'volcengine'
 }
 
 // 加载视频AI配置
