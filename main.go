@@ -43,12 +43,23 @@ func main() {
 
 	// 初始化本地存储
 	var localStorage *storage.LocalStorage
-	if cfg.Storage.Type == "local" {
-		localStorage, err = storage.NewLocalStorage(cfg.Storage.LocalPath, cfg.Storage.BaseURL)
+	localStorage, err = storage.NewLocalStorage(cfg.Storage.LocalPath, cfg.Storage.BaseURL)
+	if err != nil {
+		logr.Fatal("Failed to initialize local storage", "error", err)
+	}
+	logr.Info("Local storage initialized successfully", "path", cfg.Storage.LocalPath)
+
+	// 初始化TOS存储（可选）
+	var cloudStorage *storage.TOSStorage
+	if cfg.Storage.TOS.Endpoint != "" && cfg.Storage.TOS.Region != "" &&
+		cfg.Storage.TOS.Bucket != "" && cfg.Storage.TOS.AccessKey != "" && cfg.Storage.TOS.SecretKey != "" {
+		cloudStorage, err = storage.NewTOSStorage(cfg.Storage.TOS)
 		if err != nil {
-			logr.Fatal("Failed to initialize local storage", "error", err)
+			logr.Fatal("Failed to initialize TOS storage", "error", err)
 		}
-		logr.Info("Local storage initialized successfully", "path", cfg.Storage.LocalPath)
+		logr.Info("TOS storage initialized successfully", "bucket", cfg.Storage.TOS.Bucket)
+	} else if cfg.Storage.TOS.Bucket != "" {
+		logr.Warn("TOS config incomplete, skipping TOS storage initialization")
 	}
 
 	if cfg.App.Debug {
@@ -57,7 +68,7 @@ func main() {
 		gin.SetMode(gin.ReleaseMode)
 	}
 
-	router := routes.SetupRouter(cfg, db, logr, localStorage)
+	router := routes.SetupRouter(cfg, db, logr, localStorage, cloudStorage)
 
 	srv := &http.Server{
 		Addr:         fmt.Sprintf(":%d", cfg.Server.Port),

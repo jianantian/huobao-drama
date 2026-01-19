@@ -58,6 +58,33 @@ func (s *LocalStorage) GetURL(path string) string {
 	return fmt.Sprintf("%s/%s", s.baseURL, path)
 }
 
+// RelativePathFromURL returns storage-relative path for a local static URL.
+func (s *LocalStorage) RelativePathFromURL(url string) string {
+	if url == "" {
+		return ""
+	}
+	base := strings.TrimRight(s.baseURL, "/")
+	if strings.HasPrefix(url, base+"/") {
+		return url[len(base)+1:]
+	}
+	if strings.HasPrefix(url, "/static/") {
+		return strings.TrimPrefix(url, "/static/")
+	}
+	if idx := strings.Index(url, "/static/"); idx != -1 {
+		return url[idx+len("/static/"):]
+	}
+	return ""
+}
+
+// PathFromURL returns the local filesystem path for a local static URL.
+func (s *LocalStorage) PathFromURL(url string) string {
+	rel := s.RelativePathFromURL(url)
+	if rel == "" {
+		return ""
+	}
+	return filepath.Join(s.basePath, rel)
+}
+
 // DownloadFromURL 从远程URL下载文件到本地存储
 func (s *LocalStorage) DownloadFromURL(url, category string) (string, error) {
 	// 发送HTTP请求下载文件

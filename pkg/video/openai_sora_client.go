@@ -7,14 +7,17 @@ import (
 	"io"
 	"mime/multipart"
 	"net/http"
+	"strings"
 	"time"
 )
 
 type OpenAISoraClient struct {
-	BaseURL    string
-	APIKey     string
-	Model      string
-	HTTPClient *http.Client
+	BaseURL        string
+	APIKey         string
+	Model          string
+	CreateEndpoint string
+	QueryEndpoint  string
+	HTTPClient     *http.Client
 }
 
 type OpenAISoraResponse struct {
@@ -39,14 +42,51 @@ type OpenAISoraResponse struct {
 }
 
 func NewOpenAISoraClient(baseURL, apiKey, model string) *OpenAISoraClient {
+	return NewOpenAISoraClientWithEndpoints(baseURL, apiKey, model, "", "")
+}
+
+func NewOpenAISoraClientWithEndpoints(baseURL, apiKey, model, endpoint, queryEndpoint string) *OpenAISoraClient {
+	if endpoint == "" {
+		endpoint = "/videos"
+	}
+	if queryEndpoint == "" {
+		queryEndpoint = "/videos/{taskId}"
+	}
+
 	return &OpenAISoraClient{
-		BaseURL: baseURL,
-		APIKey:  apiKey,
-		Model:   model,
+		BaseURL:        baseURL,
+		APIKey:         apiKey,
+		Model:          model,
+		CreateEndpoint: endpoint,
+		QueryEndpoint:  queryEndpoint,
 		HTTPClient: &http.Client{
 			Timeout: 300 * time.Second,
 		},
 	}
+}
+
+func (c *OpenAISoraClient) buildURL(endpoint string) string {
+	if strings.HasPrefix(endpoint, "http://") || strings.HasPrefix(endpoint, "https://") {
+		return endpoint
+	}
+	if strings.HasPrefix(endpoint, "/") {
+		return c.BaseURL + endpoint
+	}
+	return c.BaseURL + "/" + endpoint
+}
+
+func (c *OpenAISoraClient) resolveQueryEndpoint(taskID string) string {
+	endpoint := c.QueryEndpoint
+	if endpoint == "" {
+		endpoint = "/videos/{taskId}"
+	}
+	if strings.Contains(endpoint, "{taskId}") {
+		return strings.ReplaceAll(endpoint, "{taskId}", taskID)
+	}
+	if strings.HasSuffix(endpoint, "/") {
+		return endpoint + taskID
+	}
+	return endpoint + "/" + taskID
 }
 
 func (c *OpenAISoraClient) GenerateVideo(imageURL, prompt string, opts ...VideoOption) (*VideoResult, error) {
@@ -83,7 +123,7 @@ func (c *OpenAISoraClient) GenerateVideo(imageURL, prompt string, opts ...VideoO
 
 	writer.Close()
 
-	endpoint := c.BaseURL + "/videos"
+	endpoint := c.buildURL(c.CreateEndpoint)
 	req, err := http.NewRequest("POST", endpoint, body)
 	if err != nil {
 		return nil, fmt.Errorf("create request: %w", err)
@@ -133,7 +173,7 @@ func (c *OpenAISoraClient) GenerateVideo(imageURL, prompt string, opts ...VideoO
 }
 
 func (c *OpenAISoraClient) GetTaskStatus(taskID string) (*VideoResult, error) {
-	endpoint := c.BaseURL + "/videos/" + taskID
+	endpoint := c.buildURL(c.resolveQueryEndpoint(taskID))
 	req, err := http.NewRequest("GET", endpoint, nil)
 	if err != nil {
 		return nil, fmt.Errorf("create request: %w", err)

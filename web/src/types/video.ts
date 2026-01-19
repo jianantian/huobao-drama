@@ -31,7 +31,7 @@ export interface VideoGeneration {
 
 export type VideoStatus = 'pending' | 'processing' | 'completed' | 'failed'
 
-export type VideoProvider = 'volcengine'
+export type VideoProvider = 'volcengine' | 'aliyun'
 
 export interface GenerateVideoRequest {
   storyboard_id?: number

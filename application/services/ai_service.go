@@ -82,6 +82,20 @@ func (s *AIService) CreateConfig(req *CreateAIConfigRequest) (*models.AIServiceC
 					queryEndpoint = "/videos/{taskId}"
 				}
 			}
+		case "aliyun":
+			if req.ServiceType == "text" {
+				endpoint = "/chat/completions"
+			} else if req.ServiceType == "image" {
+				endpoint = "/api/v1/services/aigc/text2image/image-synthesis"
+				if queryEndpoint == "" {
+					queryEndpoint = "/api/v1/tasks/{taskId}"
+				}
+			} else if req.ServiceType == "video" {
+				endpoint = "/api/v1/services/aigc/video-generation/video-synthesis"
+				if queryEndpoint == "" {
+					queryEndpoint = "/api/v1/tasks/{taskId}"
+				}
+			}
 		case "volcengine":
 			if req.ServiceType == "video" {
 				endpoint = "/contents/generations/tasks"
@@ -204,6 +218,16 @@ func (s *AIService) UpdateConfig(configID uint, req *UpdateAIConfigRequest) (*mo
 				updates["endpoint"] = "/videos"
 				updates["query_endpoint"] = "/videos/{taskId}"
 			}
+		case "aliyun":
+			if serviceType == "text" {
+				updates["endpoint"] = "/chat/completions"
+			} else if serviceType == "image" {
+				updates["endpoint"] = "/api/v1/services/aigc/text2image/image-synthesis"
+				updates["query_endpoint"] = "/api/v1/tasks/{taskId}"
+			} else if serviceType == "video" {
+				updates["endpoint"] = "/api/v1/services/aigc/video-generation/video-synthesis"
+				updates["query_endpoint"] = "/api/v1/tasks/{taskId}"
+			}
 		case "chatfire":
 			if serviceType == "text" {
 				updates["endpoint"] = "/chat/completions"
@@ -276,7 +300,7 @@ func (s *AIService) TestConnection(req *TestConnectionRequest) error {
 		s.log.Infow("Using Gemini client", "baseURL", req.BaseURL)
 		endpoint = "/v1beta/models/{model}:generateContent"
 		client = ai.NewGeminiClient(req.BaseURL, req.APIKey, model, endpoint)
-	case "openai", "chatfire", "openrouter":
+	case "openai", "chatfire", "openrouter", "aliyun":
 		// OpenAI 格式（包括 chatfire 等）
 		s.log.Infow("Using OpenAI-compatible client", "baseURL", req.BaseURL, "provider", req.Provider)
 		endpoint = req.Endpoint

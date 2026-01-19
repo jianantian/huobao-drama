@@ -72,6 +72,7 @@ const (
 	VideoProviderPika   VideoProvider = "pika"
 	VideoProviderDoubao VideoProvider = "doubao"
 	VideoProviderOpenAI VideoProvider = "openai"
+	VideoProviderAliyun VideoProvider = "aliyun"
 )
 
 func (VideoGeneration) TableName() string {

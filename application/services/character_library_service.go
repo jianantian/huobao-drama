@@ -26,6 +26,7 @@ type CreateLibraryItemRequest struct {
 	Name        string  `json:"name" binding:"required,min=1,max=100"`
 	Category    *string `json:"category"`
 	ImageURL    string  `json:"image_url" binding:"required"`
+	ImageKey    *string `json:"image_key"`
 	Description *string `json:"description"`
 	Tags        *string `json:"tags"`
 	SourceType  string  `json:"source_type"`
@@ -91,6 +92,7 @@ func (s *CharacterLibraryService) CreateLibraryItem(req *CreateLibraryItemReques
 		Name:        req.Name,
 		Category:    req.Category,
 		ImageURL:    req.ImageURL,
+		ImageKey:    req.ImageKey,
 		Description: req.Description,
 		Tags:        req.Tags,
 		SourceType:  sourceType,
@@ -167,8 +169,15 @@ func (s *CharacterLibraryService) ApplyLibraryItemToCharacter(characterID string
 		return err
 	}
 
+	updates := map[string]interface{}{
+		"image_url": libraryItem.ImageURL,
+	}
+	if libraryItem.ImageKey != nil && *libraryItem.ImageKey != "" {
+		updates["image_key"] = *libraryItem.ImageKey
+	}
+
 	// 更新角色的image_url
-	if err := s.db.Model(&character).Update("image_url", libraryItem.ImageURL).Error; err != nil {
+	if err := s.db.Model(&character).Updates(updates).Error; err != nil {
 		s.log.Errorw("Failed to update character image", "error", err)
 		return err
 	}
@@ -178,7 +187,7 @@ func (s *CharacterLibraryService) ApplyLibraryItemToCharacter(characterID string
 }
 
 // UploadCharacterImage 上传角色图片
-func (s *CharacterLibraryService) UploadCharacterImage(characterID string, imageURL string) error {
+func (s *CharacterLibraryService) UploadCharacterImage(characterID string, imageURL string, imageKey *string) error {
 	// 查找角色
 	var character models.Character
 	if err := s.db.Where("id = ?", characterID).First(&character).Error; err != nil {
@@ -197,8 +206,15 @@ func (s *CharacterLibraryService) UploadCharacterImage(characterID string, image
 		return err
 	}
 
+	updates := map[string]interface{}{
+		"image_url": imageURL,
+	}
+	if imageKey != nil && *imageKey != "" {
+		updates["image_key"] = *imageKey
+	}
+
 	// 更新图片URL
-	if err := s.db.Model(&character).Update("image_url", imageURL).Error; err != nil {
+	if err := s.db.Model(&character).Updates(updates).Error; err != nil {
 		s.log.Errorw("Failed to update character image", "error", err)
 		return err
 	}
@@ -236,6 +252,7 @@ func (s *CharacterLibraryService) AddCharacterToLibrary(characterID string, cate
 	charLibrary := &models.CharacterLibrary{
 		Name:        character.Name,
 		ImageURL:    *character.ImageURL,
+		ImageKey:    character.ImageKey,
 		Description: character.Description,
 		SourceType:  "character",
 	}

@@ -18,9 +18,9 @@ type ImageGenerationHandler struct {
 	log          *logger.Logger
 }
 
-func NewImageGenerationHandler(db *gorm.DB, cfg *config.Config, log *logger.Logger, transferService *services.ResourceTransferService, localStorage *storage.LocalStorage) *ImageGenerationHandler {
+func NewImageGenerationHandler(db *gorm.DB, cfg *config.Config, log *logger.Logger, transferService *services.ResourceTransferService, localStorage *storage.LocalStorage, cloudStorage *storage.TOSStorage) *ImageGenerationHandler {
 	return &ImageGenerationHandler{
-		imageService: services.NewImageGenerationService(db, transferService, localStorage, log),
+		imageService: services.NewImageGenerationService(db, transferService, localStorage, cloudStorage, log),
 		taskService:  services.NewTaskService(db, log),
 		log:          log,
 	}

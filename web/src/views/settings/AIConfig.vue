@@ -251,6 +251,21 @@ const providerConfigs: Record<AIServiceType, ProviderConfig[]> = {
         "glm-4-7-251222",
       ],
     },
+    {
+      id: "aliyun",
+      name: "阿里云",
+      models: [
+        "qwen3-max",
+        "qwen3-vl-plus",
+        "qwen3-vl-flash",
+        "qwen-plus-2025-12-01",
+        "qwen-flash",
+        "deepseek-v3.2",
+        "glm-4.7",
+        "kimi-k2-thinking",
+        "Moonshot-Kimi-K2-Instruct",
+      ],
+    },
   ],
   image: [
     {
@@ -270,6 +285,18 @@ const providerConfigs: Record<AIServiceType, ProviderConfig[]> = {
         "black-forest-labs/flux.2-max",
       ],
     },
+    {
+      id: "aliyun",
+      name: "阿里云",
+      models: [
+        "qwen-image-max",
+        "qwen-image-plus-2026-01-09",
+        "qwen-image-edit-plus",
+        "wan2.6-t2i",
+        "wan2.6-image",
+        "flux-dev",
+      ],
+    },
   ],
   video: [
     {
@@ -282,6 +309,11 @@ const providerConfigs: Record<AIServiceType, ProviderConfig[]> = {
         "doubao-seedance-1-0-pro-250528",
         "doubao-seedance-1-0-pro-fast-251015",
       ],
+    },
+    {
+      id: "aliyun",
+      name: "阿里云",
+      models: ["wan2.6-i2v", "wan2.6-r2v", "wan2.6-t2v", "glm-4-7-251222"],
     },
     //    { id: 'minimax', name: 'MiniMax', models: ['MiniMax-Hailuo-2.3', 'MiniMax-Hailuo-2.3-Fast', 'MiniMax-Hailuo-02'] }
   ],
@@ -316,16 +348,18 @@ const fullEndpointExample = computed(() => {
   } else if (serviceType === "image") {
     if (provider === "gemini" || provider === "google") {
       endpoint = "/v1beta/models/{model}:generateContent";
+    } else if (provider === "aliyun") {
+      endpoint = "/api/v1/services/aigc/text2image/image-synthesis";
     } else {
       endpoint = "/images/generations";
     }
   } else if (serviceType === "video") {
-    if (
-      provider === "volcengine"
-    ) {
+    if (provider === "volcengine") {
       endpoint = "/contents/generations/tasks";
     } else if (provider === "openai") {
       endpoint = "/videos";
+    } else if (provider === "aliyun") {
+      endpoint = "/api/v1/services/aigc/video-generation/video-synthesis";
     } else {
       endpoint = "/video/generations";
     }
@@ -380,6 +414,7 @@ const generateConfigName = (
     openai: "OpenAI",
     openrouter: "OpenRouter",
     volcengine: "火山引擎",
+    aliyun: "阿里云",
     gemini: "Gemini",
     google: "Google",
   };
@@ -546,6 +581,12 @@ const handleProviderChange = () => {
   // 根据厂商自动设置默认 base_url
   if (form.provider === "openrouter") {
     form.base_url = "https://openrouter.ai/api/v1";
+  } else if (form.provider === "aliyun") {
+    if (form.service_type === "text") {
+      form.base_url = "https://dashscope.aliyuncs.com/compatible-mode/v1";
+    } else {
+      form.base_url = "https://dashscope.aliyuncs.com";
+    }
   } else {
     form.base_url = "https://ark.cn-beijing.volces.com";
   }

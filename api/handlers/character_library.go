@@ -18,10 +18,10 @@ type CharacterLibraryHandler struct {
 	log            *logger.Logger
 }
 
-func NewCharacterLibraryHandler(db *gorm.DB, cfg *config.Config, log *logger.Logger, transferService *services2.ResourceTransferService, localStorage *storage.LocalStorage) *CharacterLibraryHandler {
+func NewCharacterLibraryHandler(db *gorm.DB, cfg *config.Config, log *logger.Logger, transferService *services2.ResourceTransferService, localStorage *storage.LocalStorage, cloudStorage *storage.TOSStorage) *CharacterLibraryHandler {
 	return &CharacterLibraryHandler{
 		libraryService: services2.NewCharacterLibraryService(db, log),
-		imageService:   services2.NewImageGenerationService(db, transferService, localStorage, log),
+		imageService:   services2.NewImageGenerationService(db, transferService, localStorage, cloudStorage, log),
 		log:            log,
 	}
 }
@@ -117,7 +117,8 @@ func (h *CharacterLibraryHandler) UploadCharacterImage(c *gin.Context) {
 	// 这里需要实现文件上传逻辑，保存到OSS或本地
 	// 暂时使用简单的实现
 	var req struct {
-		ImageURL string `json:"image_url" binding:"required"`
+		ImageURL string  `json:"image_url" binding:"required"`
+		ImageKey *string `json:"image_key"`
 	}
 
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -125,7 +126,7 @@ func (h *CharacterLibraryHandler) UploadCharacterImage(c *gin.Context) {
 		return
 	}
 
-	if err := h.libraryService.UploadCharacterImage(characterID, req.ImageURL); err != nil {
+	if err := h.libraryService.UploadCharacterImage(characterID, req.ImageURL, req.ImageKey); err != nil {
 		if err.Error() == "character not found" {
 			response.NotFound(c, "角色不存在")
 			return

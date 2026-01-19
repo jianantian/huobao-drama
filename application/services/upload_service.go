@@ -1,42 +1,51 @@
 package services
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
 	"time"
 
+	"github.com/drama-generator/backend/infrastructure/storage"
 	"github.com/drama-generator/backend/pkg/config"
 	"github.com/drama-generator/backend/pkg/logger"
 	"github.com/google/uuid"
 )
 
 type UploadService struct {
-	storagePath string
-	baseURL     string
-	log         *logger.Logger
+	storagePath  string
+	baseURL      string
+	cloudStorage *storage.TOSStorage
+	log          *logger.Logger
 }
 
-func NewUploadService(cfg *config.Config, log *logger.Logger) (*UploadService, error) {
+type UploadResult struct {
+	LocalURL  string
+	ObjectKey *string
+}
+
+func NewUploadService(cfg *config.Config, log *logger.Logger, cloudStorage *storage.TOSStorage) (*UploadService, error) {
 	// 确保存储目录存在
 	if err := os.MkdirAll(cfg.Storage.LocalPath, 0755); err != nil {
 		return nil, fmt.Errorf("failed to create storage directory: %w", err)
 	}
 
 	return &UploadService{
-		storagePath: cfg.Storage.LocalPath,
-		baseURL:     cfg.Storage.BaseURL,
-		log:         log,
+		storagePath:  cfg.Storage.LocalPath,
+		baseURL:      cfg.Storage.BaseURL,
+		cloudStorage: cloudStorage,
+		log:          log,
 	}, nil
 }
 
 // UploadFile 上传文件到本地存储
-func (s *UploadService) UploadFile(file io.Reader, fileName, contentType string, category string) (string, error) {
+func (s *UploadService) UploadFile(file io.Reader, fileName, contentType string, category string) (*UploadResult, error) {
 	// 创建分类目录
 	categoryPath := filepath.Join(s.storagePath, category)
 	if err := os.MkdirAll(categoryPath, 0755); err != nil {
-		return "", fmt.Errorf("failed to create category directory: %w", err)
+		return nil, fmt.Errorf("failed to create category directory: %w", err)
 	}
 
 	// 生成唯一文件名
@@ -50,25 +59,36 @@ func (s *UploadService) UploadFile(file io.Reader, fileName, contentType string,
 	dst, err := os.Create(filePath)
 	if err != nil {
 		s.log.Errorw("Failed to create file", "error", err, "path", filePath)
-		return "", fmt.Errorf("创建文件失败: %w", err)
+		return nil, fmt.Errorf("创建文件失败: %w", err)
 	}
 	defer dst.Close()
 
 	// 写入文件
 	if _, err := io.Copy(dst, file); err != nil {
 		s.log.Errorw("Failed to write file", "error", err, "path", filePath)
-		return "", fmt.Errorf("写入文件失败: %w", err)
+		return nil, fmt.Errorf("写入文件失败: %w", err)
 	}
 
 	// 构建访问URL
 	fileURL := fmt.Sprintf("%s/%s/%s", s.baseURL, category, newFileName)
 
+	var objectKey *string
+	if s.cloudStorage != nil {
+		relPath := filepath.ToSlash(filepath.Join(category, newFileName))
+		key, err := s.cloudStorage.UploadFile(context.Background(), filePath, relPath, contentType)
+		if err != nil {
+			s.log.Warnw("Failed to upload file to TOS", "error", err, "path", filePath, "key", relPath)
+		} else {
+			objectKey = &key
+		}
+	}
+
 	s.log.Infow("File uploaded successfully", "path", filePath, "url", fileURL)
-	return fileURL, nil
+	return &UploadResult{LocalURL: fileURL, ObjectKey: objectKey}, nil
 }
 
 // UploadCharacterImage 上传角色图片
-func (s *UploadService) UploadCharacterImage(file io.Reader, fileName, contentType string) (string, error) {
+func (s *UploadService) UploadCharacterImage(file io.Reader, fileName, contentType string) (*UploadResult, error) {
 	return s.UploadFile(file, fileName, contentType, "characters")
 }
 

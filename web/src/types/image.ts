@@ -31,7 +31,7 @@ export interface ImageGeneration {
 
 export type ImageStatus = 'pending' | 'processing' | 'completed' | 'failed'
 
-export type ImageProvider = 'openrouter' | 'volcengine'
+export type ImageProvider = 'openrouter' | 'volcengine' | 'aliyun'
 
 export interface GenerateImageRequest {
   scene_id?: number

@@ -16,9 +16,9 @@ type VideoGenerationHandler struct {
 	log          *logger.Logger
 }
 
-func NewVideoGenerationHandler(db *gorm.DB, transferService *services.ResourceTransferService, localStorage *storage.LocalStorage, aiService *services.AIService, log *logger.Logger) *VideoGenerationHandler {
+func NewVideoGenerationHandler(db *gorm.DB, transferService *services.ResourceTransferService, localStorage *storage.LocalStorage, cloudStorage *storage.TOSStorage, aiService *services.AIService, log *logger.Logger) *VideoGenerationHandler {
 	return &VideoGenerationHandler{
-		videoService: services.NewVideoGenerationService(db, transferService, localStorage, aiService, log),
+		videoService: services.NewVideoGenerationService(db, transferService, localStorage, cloudStorage, aiService, log),
 		log:          log,
 	}
 }

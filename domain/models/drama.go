@@ -42,6 +42,7 @@ type Character struct {
 	Personality     *string        `gorm:"type:text" json:"personality"`
 	VoiceStyle      *string        `gorm:"type:varchar(200)" json:"voice_style"`
 	ImageURL        *string        `gorm:"type:varchar(500)" json:"image_url"`
+	ImageKey        *string        `gorm:"type:varchar(500)" json:"image_key,omitempty"`
 	ReferenceImages datatypes.JSON `gorm:"type:json" json:"reference_images"`
 	SeedValue       *string        `gorm:"type:varchar(100)" json:"seed_value"`
 	SortOrder       int            `gorm:"default:0" json:"sort_order"`
@@ -109,6 +110,7 @@ type Storyboard struct {
 	Description      *string        `gorm:"type:text" json:"description"`
 	Duration         int            `gorm:"default:5" json:"duration"`
 	ComposedImage    *string        `gorm:"type:text" json:"composed_image"`
+	ComposedImageKey *string        `gorm:"type:text" json:"composed_image_key,omitempty"`
 	VideoURL         *string        `gorm:"type:text" json:"video_url"`
 	Status           string         `gorm:"type:varchar(20);default:'pending'" json:"status"`
 	CreatedAt        time.Time      `gorm:"autoCreateTime" json:"created_at"`
@@ -133,6 +135,7 @@ type Scene struct {
 	Prompt          string         `gorm:"type:text;not null" json:"prompt"`
 	StoryboardCount int            `gorm:"default:1" json:"storyboard_count"`
 	ImageURL        *string        `gorm:"type:varchar(500)" json:"image_url"`
+	ImageKey        *string        `gorm:"type:varchar(500)" json:"image_key,omitempty"`
 	Status          string         `gorm:"type:varchar(20);default:'pending'" json:"status"` // pending, generated, failed
 	CreatedAt       time.Time      `gorm:"not null;autoCreateTime" json:"created_at"`
 	UpdatedAt       time.Time      `gorm:"not null;autoUpdateTime" json:"updated_at"`

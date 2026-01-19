@@ -1,8 +1,12 @@
 package services
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
+	"mime"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -21,6 +25,7 @@ type ImageGenerationService struct {
 	aiService       *AIService
 	transferService *ResourceTransferService
 	localStorage    *storage.LocalStorage
+	cloudStorage    *storage.TOSStorage
 	log             *logger.Logger
 }
 
@@ -42,12 +47,13 @@ func truncateImageURL(url string) string {
 	return url
 }
 
-func NewImageGenerationService(db *gorm.DB, transferService *ResourceTransferService, localStorage *storage.LocalStorage, log *logger.Logger) *ImageGenerationService {
+func NewImageGenerationService(db *gorm.DB, transferService *ResourceTransferService, localStorage *storage.LocalStorage, cloudStorage *storage.TOSStorage, log *logger.Logger) *ImageGenerationService {
 	return &ImageGenerationService{
 		db:              db,
 		aiService:       NewAIService(db, log),
 		transferService: transferService,
 		localStorage:    localStorage,
+		cloudStorage:    cloudStorage,
 		log:             log,
 	}
 }
@@ -178,6 +184,17 @@ func (s *ImageGenerationService) ProcessImageGeneration(imageGenID uint) {
 		}
 	}
 
+	if len(referenceImages) > 0 {
+		resolved := s.resolveReferenceImages(referenceImages)
+		if len(resolved) == 0 {
+			s.log.Warnw("Reference images resolved to empty, skipping references",
+				"id", imageGenID,
+				"reference_count", len(referenceImages))
+		} else {
+			referenceImages = resolved
+		}
+	}
+
 	s.log.Infow("Starting image generation", "id", imageGenID, "prompt", imageGen.Prompt, "provider", imageGen.Provider)
 
 	var opts []image.ImageOption
@@ -263,12 +280,14 @@ func (s *ImageGenerationService) pollTaskStatus(imageGenID uint, client image.Im
 
 func (s *ImageGenerationService) completeImageGeneration(imageGenID uint, result *image.ImageResult) {
 	now := time.Now()
+	finalImageURL := result.ImageURL
+	var cloudKey string
 
-	// 下载图片到本地存储（仅用于缓存，不更新数据库）
+	// 下载图片到本地存储，成功时优先使用本地URL
 	// 仅下载 HTTP/HTTPS URL，跳过 data URI
 	if s.localStorage != nil && result.ImageURL != "" &&
 		(strings.HasPrefix(result.ImageURL, "http://") || strings.HasPrefix(result.ImageURL, "https://")) {
-		_, err := s.localStorage.DownloadFromURL(result.ImageURL, "images")
+		localURL, err := s.localStorage.DownloadFromURL(result.ImageURL, "images")
 		if err != nil {
 			errStr := err.Error()
 			if len(errStr) > 200 {
@@ -279,17 +298,42 @@ func (s *ImageGenerationService) completeImageGeneration(imageGenID uint, result
 				"id", imageGenID,
 				"original_url", truncateImageURL(result.ImageURL))
 		} else {
+			if localURL != "" {
+				finalImageURL = localURL
+			}
 			s.log.Infow("Image downloaded to local storage for caching",
 				"id", imageGenID,
 				"original_url", truncateImageURL(result.ImageURL))
 		}
 	}
 
+	if s.cloudStorage != nil && s.localStorage != nil && finalImageURL != "" {
+		relPath := s.localStorage.RelativePathFromURL(finalImageURL)
+		if relPath != "" {
+			localPath := s.localStorage.PathFromURL(finalImageURL)
+			if localPath != "" {
+				contentType := mime.TypeByExtension(filepath.Ext(localPath))
+				key, err := s.cloudStorage.UploadFile(context.Background(), localPath, relPath, contentType)
+				if err != nil {
+					s.log.Warnw("Failed to upload image to TOS",
+						"error", err,
+						"id", imageGenID,
+						"path", localPath)
+				} else {
+					cloudKey = key
+				}
+			}
+		}
+	}
+
 	// 数据库中保持使用原始URL
 	updates := map[string]interface{}{
 		"status":       models.ImageStatusCompleted,
-		"image_url":    result.ImageURL,
+		"image_url":    finalImageURL,
 		"completed_at": now,
+	}
+	if cloudKey != "" {
+		updates["minio_url"] = cloudKey
 	}
 
 	if result.Width > 0 {
@@ -311,12 +355,18 @@ func (s *ImageGenerationService) completeImageGeneration(imageGenID uint, result
 
 	// 如果关联了storyboard，同步更新storyboard的composed_image
 	if imageGen.StoryboardID != nil {
-		if err := s.db.Model(&models.Storyboard{}).Where("id = ?", *imageGen.StoryboardID).Update("composed_image", result.ImageURL).Error; err != nil {
+		storyboardUpdates := map[string]interface{}{
+			"composed_image": finalImageURL,
+		}
+		if cloudKey != "" {
+			storyboardUpdates["composed_image_key"] = cloudKey
+		}
+		if err := s.db.Model(&models.Storyboard{}).Where("id = ?", *imageGen.StoryboardID).Updates(storyboardUpdates).Error; err != nil {
 			s.log.Errorw("Failed to update storyboard composed_image", "error", err, "storyboard_id", *imageGen.StoryboardID)
 		} else {
 			s.log.Infow("Storyboard updated with composed image",
 				"storyboard_id", *imageGen.StoryboardID,
-				"composed_image", truncateImageURL(result.ImageURL))
+				"composed_image", truncateImageURL(finalImageURL))
 		}
 	}
 
@@ -324,27 +374,92 @@ func (s *ImageGenerationService) completeImageGeneration(imageGenID uint, result
 	if imageGen.SceneID != nil && imageGen.ImageType == string(models.ImageTypeScene) {
 		sceneUpdates := map[string]interface{}{
 			"status":    "generated",
-			"image_url": result.ImageURL,
+			"image_url": finalImageURL,
+		}
+		if cloudKey != "" {
+			sceneUpdates["image_key"] = cloudKey
 		}
 		if err := s.db.Model(&models.Scene{}).Where("id = ?", *imageGen.SceneID).Updates(sceneUpdates).Error; err != nil {
 			s.log.Errorw("Failed to update scene", "error", err, "scene_id", *imageGen.SceneID)
 		} else {
 			s.log.Infow("Scene updated with generated image",
 				"scene_id", *imageGen.SceneID,
-				"image_url", truncateImageURL(result.ImageURL))
+				"image_url", truncateImageURL(finalImageURL))
 		}
 	}
 
 	// 如果关联了角色，同步更新角色的image_url
 	if imageGen.CharacterID != nil {
-		if err := s.db.Model(&models.Character{}).Where("id = ?", *imageGen.CharacterID).Update("image_url", result.ImageURL).Error; err != nil {
+		characterUpdates := map[string]interface{}{
+			"image_url": finalImageURL,
+		}
+		if cloudKey != "" {
+			characterUpdates["image_key"] = cloudKey
+		}
+		if err := s.db.Model(&models.Character{}).Where("id = ?", *imageGen.CharacterID).Updates(characterUpdates).Error; err != nil {
 			s.log.Errorw("Failed to update character image_url", "error", err, "character_id", *imageGen.CharacterID)
 		} else {
 			s.log.Infow("Character updated with generated image",
 				"character_id", *imageGen.CharacterID,
-				"image_url", truncateImageURL(result.ImageURL))
+				"image_url", truncateImageURL(finalImageURL))
 		}
 	}
+}
+
+func (s *ImageGenerationService) resolveReferenceImages(referenceImages []string) []string {
+	if s.cloudStorage == nil || s.localStorage == nil {
+		return referenceImages
+	}
+
+	resolved := make([]string, 0, len(referenceImages))
+	for _, url := range referenceImages {
+		cloudURL := s.resolveCloudURL(url)
+		if cloudURL == "" {
+			s.log.Warnw("Skipping reference image without cloud URL", "url", truncateImageURL(url))
+			continue
+		}
+		resolved = append(resolved, cloudURL)
+	}
+
+	return resolved
+}
+
+func (s *ImageGenerationService) resolveCloudURL(url string) string {
+	if url == "" {
+		return ""
+	}
+	if s.cloudStorage == nil || s.localStorage == nil {
+		return url
+	}
+
+	relPath := s.localStorage.RelativePathFromURL(url)
+	if relPath == "" {
+		return url
+	}
+
+	key := s.cloudStorage.ObjectKeyFromRelativePath(relPath)
+	localPath := s.localStorage.PathFromURL(url)
+	if localPath != "" {
+		if _, err := os.Stat(localPath); err == nil {
+			contentType := mime.TypeByExtension(filepath.Ext(localPath))
+			ensuredKey, uploaded, err := s.cloudStorage.EnsureObject(context.Background(), localPath, relPath, contentType)
+			if err != nil {
+				s.log.Warnw("Failed to ensure TOS object", "error", err, "path", localPath, "key", key)
+				return ""
+			}
+			if uploaded {
+				s.log.Infow("Uploaded missing TOS object for reference image", "key", ensuredKey)
+			}
+			key = ensuredKey
+		}
+	}
+	presigned, err := s.cloudStorage.PresignURL(key, 0)
+	if err != nil {
+		s.log.Warnw("Failed to presign TOS URL", "error", err, "key", key)
+		return ""
+	}
+
+	return presigned
 }
 
 func (s *ImageGenerationService) updateImageGenError(imageGenID uint, errorMsg string) {
@@ -392,12 +507,14 @@ func (s *ImageGenerationService) getImageClient(provider string) (image.ImageCli
 	var queryEndpoint string
 
 	switch actualProvider {
-	case "openai", "dalle":
+	case "openai", "dalle", "openrouter":
 		endpoint = "/images/generations"
 		return image.NewOpenAIImageClient(config.BaseURL, config.APIKey, model, endpoint), nil
 	case "chatfire":
 		endpoint = "/images/generations"
 		return image.NewOpenAIImageClient(config.BaseURL, config.APIKey, model, endpoint), nil
+	case "aliyun":
+		return image.NewAliyunImageClient(config.BaseURL, config.APIKey, model, config.Endpoint, config.QueryEndpoint), nil
 	case "volcengine", "volces", "doubao":
 		endpoint = "/images/generations"
 		queryEndpoint = ""
@@ -450,12 +567,14 @@ func (s *ImageGenerationService) getImageClientWithModel(provider string, modelN
 	var queryEndpoint string
 
 	switch actualProvider {
-	case "openai", "dalle":
+	case "openai", "dalle", "openrouter":
 		endpoint = "/images/generations"
 		return image.NewOpenAIImageClient(config.BaseURL, config.APIKey, model, endpoint), nil
 	case "chatfire":
 		endpoint = "/images/generations"
 		return image.NewOpenAIImageClient(config.BaseURL, config.APIKey, model, endpoint), nil
+	case "aliyun":
+		return image.NewAliyunImageClient(config.BaseURL, config.APIKey, model, config.Endpoint, config.QueryEndpoint), nil
 	case "volcengine", "volces", "doubao":
 		endpoint = "/images/generations"
 		queryEndpoint = ""

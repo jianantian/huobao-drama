@@ -221,7 +221,7 @@ func (s *ScriptGenerationService) GenerateCharacters(req *GenerateCharactersRequ
 
 	outlineText := req.Outline
 	if outlineText == "" {
-		outlineText = fmt.Sprintf("剧名：%s\n简介：%s\n类型：%s", drama.Title, drama.Description, drama.Genre)
+		outlineText = fmt.Sprintf("剧名：%s\n简介：%s\n类型：%s", drama.Title, stringValue(drama.Description), stringValue(drama.Genre))
 	}
 
 	userPrompt := fmt.Sprintf(`剧本内容：
@@ -367,7 +367,7 @@ JSON格式（紧凑）：
 
 	outlineText := req.Outline
 	if outlineText == "" {
-		outlineText = fmt.Sprintf("剧名：%s\n简介：%s\n类型：%s", drama.Title, drama.Description, drama.Genre)
+		outlineText = fmt.Sprintf("剧名：%s\n简介：%s\n类型：%s", drama.Title, stringValue(drama.Description), stringValue(drama.Genre))
 	}
 
 	userPrompt := fmt.Sprintf(`剧本大纲：
@@ -508,4 +508,11 @@ func minInt(a, b int) int {
 		return a
 	}
 	return b
+}
+
+func stringValue(value *string) string {
+	if value == nil {
+		return ""
+	}
+	return *value
 }

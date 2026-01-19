@@ -1110,6 +1110,10 @@ const extractProviderFromModel = (modelName: string): string => {
   if (modelName.startsWith('kling')) {
     return 'kling'
   }
+  const lowerModel = modelName.toLowerCase()
+  if (lowerModel.startsWith('wan') || lowerModel.startsWith('qwen') || lowerModel.startsWith('kimi') || lowerModel.startsWith('moonshot') || lowerModel.startsWith('flux')) {
+    return 'aliyun'
+  }
 
   // 默认返回volcengine
   return 'volcengine'

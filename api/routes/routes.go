@@ -11,7 +11,7 @@ import (
 	"gorm.io/gorm"
 )
 
-func SetupRouter(cfg *config.Config, db *gorm.DB, log *logger.Logger, localStorage interface{}) *gin.Engine {
+func SetupRouter(cfg *config.Config, db *gorm.DB, log *logger.Logger, localStorage *storage2.LocalStorage, cloudStorage *storage2.TOSStorage) *gin.Engine {
 	r := gin.New()
 
 	r.Use(gin.Recovery())
@@ -30,19 +30,18 @@ func SetupRouter(cfg *config.Config, db *gorm.DB, log *logger.Logger, localStora
 	})
 
 	aiService := services2.NewAIService(db, log)
-	localStoragePtr := localStorage.(*storage2.LocalStorage)
 	transferService := services2.NewResourceTransferService(db, log)
 	dramaHandler := handlers2.NewDramaHandler(db, cfg, log, nil)
 	aiConfigHandler := handlers2.NewAIConfigHandler(db, cfg, log)
 	scriptGenHandler := handlers2.NewScriptGenerationHandler(db, cfg, log)
-	imageGenService := services2.NewImageGenerationService(db, transferService, localStoragePtr, log)
-	imageGenHandler := handlers2.NewImageGenerationHandler(db, cfg, log, transferService, localStoragePtr)
-	videoGenHandler := handlers2.NewVideoGenerationHandler(db, transferService, localStoragePtr, aiService, log)
+	imageGenService := services2.NewImageGenerationService(db, transferService, localStorage, cloudStorage, log)
+	imageGenHandler := handlers2.NewImageGenerationHandler(db, cfg, log, transferService, localStorage, cloudStorage)
+	videoGenHandler := handlers2.NewVideoGenerationHandler(db, transferService, localStorage, cloudStorage, aiService, log)
 	videoMergeHandler := handlers2.NewVideoMergeHandler(db, nil, cfg.Storage.LocalPath, cfg.Storage.BaseURL, log)
 	assetHandler := handlers2.NewAssetHandler(db, cfg, log)
 	characterLibraryService := services2.NewCharacterLibraryService(db, log)
-	characterLibraryHandler := handlers2.NewCharacterLibraryHandler(db, cfg, log, transferService, localStoragePtr)
-	uploadHandler, err := handlers2.NewUploadHandler(cfg, log, characterLibraryService)
+	characterLibraryHandler := handlers2.NewCharacterLibraryHandler(db, cfg, log, transferService, localStorage, cloudStorage)
+	uploadHandler, err := handlers2.NewUploadHandler(cfg, log, characterLibraryService, cloudStorage)
 	if err != nil {
 		log.Fatalw("Failed to create upload handler", "error", err)
 	}

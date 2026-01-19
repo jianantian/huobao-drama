@@ -2,6 +2,7 @@ package handlers
 
 import (
 	services2 "github.com/drama-generator/backend/application/services"
+	"github.com/drama-generator/backend/infrastructure/storage"
 	"github.com/drama-generator/backend/pkg/config"
 	"github.com/drama-generator/backend/pkg/logger"
 	"github.com/drama-generator/backend/pkg/response"
@@ -14,8 +15,8 @@ type UploadHandler struct {
 	log                     *logger.Logger
 }
 
-func NewUploadHandler(cfg *config.Config, log *logger.Logger, characterLibraryService *services2.CharacterLibraryService) (*UploadHandler, error) {
-	uploadService, err := services2.NewUploadService(cfg, log)
+func NewUploadHandler(cfg *config.Config, log *logger.Logger, characterLibraryService *services2.CharacterLibraryService, cloudStorage *storage.TOSStorage) (*UploadHandler, error) {
+	uploadService, err := services2.NewUploadService(cfg, log, cloudStorage)
 	if err != nil {
 		return nil, err
 	}
@@ -63,8 +64,8 @@ func (h *UploadHandler) UploadImage(c *gin.Context) {
 		return
 	}
 
-	// 上传到MinIO
-	fileURL, err := h.uploadService.UploadCharacterImage(file, header.Filename, contentType)
+	// 上传到本地/云存储
+	result, err := h.uploadService.UploadCharacterImage(file, header.Filename, contentType)
 	if err != nil {
 		h.log.Errorw("Failed to upload image", "error", err)
 		response.InternalError(c, "上传失败")
@@ -72,7 +73,7 @@ func (h *UploadHandler) UploadImage(c *gin.Context) {
 	}
 
 	response.Success(c, gin.H{
-		"url":      fileURL,
+		"url":      result.LocalURL,
 		"filename": header.Filename,
 		"size":     header.Size,
 	})
@@ -116,8 +117,8 @@ func (h *UploadHandler) UploadCharacterImage(c *gin.Context) {
 		return
 	}
 
-	// 上传到MinIO
-	fileURL, err := h.uploadService.UploadCharacterImage(file, header.Filename, contentType)
+	// 上传到本地/云存储
+	result, err := h.uploadService.UploadCharacterImage(file, header.Filename, contentType)
 	if err != nil {
 		h.log.Errorw("Failed to upload character image", "error", err)
 		response.InternalError(c, "上传失败")
@@ -125,17 +126,17 @@ func (h *UploadHandler) UploadCharacterImage(c *gin.Context) {
 	}
 
 	// 更新角色的image_url字段到数据库
-	err = h.characterLibraryService.UploadCharacterImage(characterID, fileURL)
+	err = h.characterLibraryService.UploadCharacterImage(characterID, result.LocalURL, result.ObjectKey)
 	if err != nil {
 		h.log.Errorw("Failed to update character image_url", "error", err, "character_id", characterID)
 		response.InternalError(c, "更新角色图片失败")
 		return
 	}
 
-	h.log.Infow("Character image uploaded and saved", "character_id", characterID, "url", fileURL)
+	h.log.Infow("Character image uploaded and saved", "character_id", characterID, "url", result.LocalURL)
 
 	response.Success(c, gin.H{
-		"url":      fileURL,
+		"url":      result.LocalURL,
 		"filename": header.Filename,
 		"size":     header.Size,
 	})

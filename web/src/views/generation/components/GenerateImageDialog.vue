@@ -60,6 +60,7 @@
         <el-select v-model="form.provider" :placeholder="$t('imageDialog.selectService')">
           <el-option label="OpenRouter" value="openrouter" />
           <el-option label="火山引擎" value="volcengine" />
+          <el-option label="阿里云" value="aliyun" />
         </el-select>
       </el-form-item>
 

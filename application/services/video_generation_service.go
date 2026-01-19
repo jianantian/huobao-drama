@@ -1,9 +1,14 @@
 package services
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
+	"mime"
+	"os"
+	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 
 	models "github.com/drama-generator/backend/domain/models"
@@ -18,13 +23,15 @@ type VideoGenerationService struct {
 	transferService *ResourceTransferService
 	log             *logger.Logger
 	localStorage    *storage.LocalStorage
+	cloudStorage    *storage.TOSStorage
 	aiService       *AIService
 }
 
-func NewVideoGenerationService(db *gorm.DB, transferService *ResourceTransferService, localStorage *storage.LocalStorage, aiService *AIService, log *logger.Logger) *VideoGenerationService {
+func NewVideoGenerationService(db *gorm.DB, transferService *ResourceTransferService, localStorage *storage.LocalStorage, cloudStorage *storage.TOSStorage, aiService *AIService, log *logger.Logger) *VideoGenerationService {
 	service := &VideoGenerationService{
 		db:              db,
 		localStorage:    localStorage,
+		cloudStorage:    cloudStorage,
 		transferService: transferService,
 		aiService:       aiService,
 		log:             log,
@@ -218,17 +225,32 @@ func (s *VideoGenerationService) ProcessVideoGeneration(videoGenID uint) {
 		case "first_last":
 			// 首尾帧模式
 			if videoGen.FirstFrameURL != nil {
-				opts = append(opts, video.WithFirstFrame(*videoGen.FirstFrameURL))
+				firstFrameURL := s.resolveCloudURL(*videoGen.FirstFrameURL)
+				if firstFrameURL != "" {
+					opts = append(opts, video.WithFirstFrame(firstFrameURL))
+				} else {
+					s.log.Warnw("First frame URL resolved to empty, skipping", "id", videoGenID)
+				}
 			}
 			if videoGen.LastFrameURL != nil {
-				opts = append(opts, video.WithLastFrame(*videoGen.LastFrameURL))
+				lastFrameURL := s.resolveCloudURL(*videoGen.LastFrameURL)
+				if lastFrameURL != "" {
+					opts = append(opts, video.WithLastFrame(lastFrameURL))
+				} else {
+					s.log.Warnw("Last frame URL resolved to empty, skipping", "id", videoGenID)
+				}
 			}
 		case "multiple":
 			// 多图模式
 			if videoGen.ReferenceImageURLs != nil {
 				var imageURLs []string
 				if err := json.Unmarshal([]byte(*videoGen.ReferenceImageURLs), &imageURLs); err == nil {
-					opts = append(opts, video.WithReferenceImages(imageURLs))
+					resolved := s.resolveCloudURLs(imageURLs)
+					if len(resolved) > 0 {
+						opts = append(opts, video.WithReferenceImages(resolved))
+					} else {
+						s.log.Warnw("Reference images resolved to empty, skipping", "id", videoGenID)
+					}
 				}
 			}
 		}
@@ -237,7 +259,10 @@ func (s *VideoGenerationService) ProcessVideoGeneration(videoGenID uint) {
 	// 构造imageURL参数（单图模式使用，其他模式传空字符串）
 	imageURL := ""
 	if videoGen.ImageURL != nil {
-		imageURL = *videoGen.ImageURL
+		imageURL = s.resolveCloudURL(*videoGen.ImageURL)
+		if imageURL == "" {
+			s.log.Warnw("Image URL resolved to empty, falling back to text-only generation", "id", videoGenID)
+		}
 	}
 
 	result, err := client.GenerateVideo(imageURL, videoGen.Prompt, opts...)
@@ -381,6 +406,61 @@ func (s *VideoGenerationService) completeVideoGeneration(videoGenID uint, videoU
 	s.log.Infow("Video generation completed", "id", videoGenID, "url", videoURL)
 }
 
+func (s *VideoGenerationService) resolveCloudURLs(urls []string) []string {
+	if s.cloudStorage == nil || s.localStorage == nil {
+		return urls
+	}
+
+	resolved := make([]string, 0, len(urls))
+	for _, url := range urls {
+		cloudURL := s.resolveCloudURL(url)
+		if cloudURL == "" {
+			s.log.Warnw("Skipping reference image without cloud URL", "url", url)
+			continue
+		}
+		resolved = append(resolved, cloudURL)
+	}
+	return resolved
+}
+
+func (s *VideoGenerationService) resolveCloudURL(url string) string {
+	if url == "" {
+		return ""
+	}
+	if s.cloudStorage == nil || s.localStorage == nil {
+		return url
+	}
+
+	relPath := s.localStorage.RelativePathFromURL(url)
+	if relPath == "" {
+		return url
+	}
+
+	key := s.cloudStorage.ObjectKeyFromRelativePath(relPath)
+	localPath := s.localStorage.PathFromURL(url)
+	if localPath != "" {
+		if _, err := os.Stat(localPath); err == nil {
+			contentType := mime.TypeByExtension(filepath.Ext(localPath))
+			ensuredKey, uploaded, err := s.cloudStorage.EnsureObject(context.Background(), localPath, relPath, contentType)
+			if err != nil {
+				s.log.Warnw("Failed to ensure TOS object", "error", err, "path", localPath, "key", key)
+				return ""
+			}
+			if uploaded {
+				s.log.Infow("Uploaded missing TOS object for reference image", "key", ensuredKey)
+			}
+			key = ensuredKey
+		}
+	}
+	presigned, err := s.cloudStorage.PresignURL(key, 0)
+	if err != nil {
+		s.log.Warnw("Failed to presign TOS URL", "error", err, "key", key)
+		return ""
+	}
+
+	return presigned
+}
+
 func (s *VideoGenerationService) updateVideoGenError(videoGenID uint, errorMsg string) {
 	if err := s.db.Model(&models.VideoGeneration{}).Where("id = ?", videoGenID).Updates(map[string]interface{}{
 		"status":    models.VideoStatusFailed,
@@ -433,8 +513,10 @@ func (s *VideoGenerationService) getVideoClient(provider string, modelName strin
 		queryEndpoint = "/contents/generations/tasks/{taskId}"
 		return video.NewVolcesArkClient(baseURL, apiKey, model, endpoint, queryEndpoint), nil
 	case "openai":
-		// OpenAI Sora 使用 /v1/videos 端点
-		return video.NewOpenAISoraClient(baseURL, apiKey, model), nil
+		// OpenAI Sora 使用 /videos 端点
+		return video.NewOpenAISoraClientWithEndpoints(baseURL, apiKey, model, config.Endpoint, config.QueryEndpoint), nil
+	case "aliyun":
+		return video.NewAliyunVideoClient(baseURL, apiKey, model, config.Endpoint, config.QueryEndpoint), nil
 	case "runway":
 		return video.NewRunwayClient(baseURL, apiKey, model), nil
 	case "pika":
@@ -505,6 +587,18 @@ func (s *VideoGenerationService) GenerateVideoFromImage(imageGenID uint) (*model
 		return nil, fmt.Errorf("image is not ready")
 	}
 
+	imageURL := *imageGen.ImageURL
+	if s.cloudStorage != nil && imageGen.MinioURL != nil && strings.TrimSpace(*imageGen.MinioURL) != "" {
+		keyOrURL := strings.TrimSpace(*imageGen.MinioURL)
+		if strings.HasPrefix(keyOrURL, "http://") || strings.HasPrefix(keyOrURL, "https://") {
+			imageURL = keyOrURL
+		} else if presigned, err := s.cloudStorage.PresignURL(keyOrURL, 0); err == nil {
+			imageURL = presigned
+		} else {
+			s.log.Warnw("Failed to presign image generation key", "error", err, "key", keyOrURL, "id", imageGenID)
+		}
+	}
+
 	// 获取关联的Storyboard以获取时长
 	var duration *int
 	if imageGen.StoryboardID != nil {
@@ -521,7 +615,7 @@ func (s *VideoGenerationService) GenerateVideoFromImage(imageGenID uint) (*model
 		DramaID:      fmt.Sprintf("%d", imageGen.DramaID),
 		StoryboardID: imageGen.StoryboardID,
 		ImageGenID:   &imageGenID,
-		ImageURL:     *imageGen.ImageURL,
+		ImageURL:     imageURL,
 		Prompt:       imageGen.Prompt,
 		Provider:     "doubao",
 		Duration:     duration,

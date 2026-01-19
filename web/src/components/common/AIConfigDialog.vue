@@ -412,6 +412,8 @@ const fullEndpointExample = computed(() => {
   } else if (serviceType === "image") {
     if (provider === "gemini" || provider === "google") {
       endpoint = "/v1beta/models/{model}:generateContent";
+    } else if (provider === "aliyun") {
+      endpoint = "/api/v1/services/aigc/text2image/image-synthesis";
     } else {
       endpoint = "/images/generations";
     }
@@ -420,6 +422,8 @@ const fullEndpointExample = computed(() => {
       endpoint = "/contents/generations/tasks";
     } else if (provider === "openai") {
       endpoint = "/videos";
+    } else if (provider === "aliyun") {
+      endpoint = "/api/v1/services/aigc/video-generation/video-synthesis";
     } else {
       endpoint = "/video/generations";
     }
@@ -473,6 +477,7 @@ const generateConfigName = (
     openai: "OpenAI",
     openrouter: "OpenRouter",
     volcengine: "火山引擎",
+    aliyun: "阿里云",
     gemini: "Gemini",
     google: "Google",
   };
@@ -633,6 +638,12 @@ const handleProviderChange = () => {
 
   if (form.provider === "openrouter") {
     form.base_url = "https://openrouter.ai/api/v1";
+  } else if (form.provider === "aliyun") {
+    if (form.service_type === "text") {
+      form.base_url = "https://dashscope.aliyuncs.com/compatible-mode/v1";
+    } else {
+      form.base_url = "https://dashscope.aliyuncs.com";
+    }
   } else {
     form.base_url = "https://ark.cn-beijing.volces.com";
   }

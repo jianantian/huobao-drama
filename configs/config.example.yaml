@@ -21,6 +21,15 @@ storage:
   type: "local"
   local_path: "./data/storage"
   base_url: "http://localhost:5678/static"
+  tos:
+    endpoint: ""
+    region: ""
+    bucket: "godard"
+    access_key: ""
+    secret_key: ""
+    security_token: ""
+    prefix: ""
+    presign_expires: 3600
 
 ai:
   default_text_provider: "openai"

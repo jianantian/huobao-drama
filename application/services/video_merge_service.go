@@ -307,7 +307,9 @@ func (s *VideoMergeService) getVideoClient(provider string) (video.VideoClient, 
 	case "pika":
 		return video.NewPikaClient(config.BaseURL, config.APIKey, model), nil
 	case "openai", "sora":
-		return video.NewOpenAISoraClient(config.BaseURL, config.APIKey, model), nil
+		return video.NewOpenAISoraClientWithEndpoints(config.BaseURL, config.APIKey, model, config.Endpoint, config.QueryEndpoint), nil
+	case "aliyun":
+		return video.NewAliyunVideoClient(config.BaseURL, config.APIKey, model, config.Endpoint, config.QueryEndpoint), nil
 	case "minimax":
 		return video.NewMinimaxClient(config.BaseURL, config.APIKey, model), nil
 	case "chatfire":

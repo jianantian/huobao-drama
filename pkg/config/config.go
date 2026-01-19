@@ -45,6 +45,18 @@ type StorageConfig struct {
 	Type      string `mapstructure:"type"`       // local, minio
 	LocalPath string `mapstructure:"local_path"` // 本地存储路径
 	BaseURL   string `mapstructure:"base_url"`   // 访问URL前缀
+	TOS       TOSConfig `mapstructure:"tos"`
+}
+
+type TOSConfig struct {
+	Endpoint        string `mapstructure:"endpoint"`
+	Region          string `mapstructure:"region"`
+	Bucket          string `mapstructure:"bucket"`
+	AccessKey       string `mapstructure:"access_key"`
+	SecretKey       string `mapstructure:"secret_key"`
+	SecurityToken   string `mapstructure:"security_token"`
+	Prefix          string `mapstructure:"prefix"`
+	PresignExpires  int    `mapstructure:"presign_expires"`
 }
 
 type AIConfig struct {

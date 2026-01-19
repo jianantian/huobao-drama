@@ -59,6 +59,7 @@ CREATE TABLE IF NOT EXISTS characters (
     personality TEXT,
     voice_style TEXT,
     image_url TEXT,
+    image_key TEXT,
     reference_images TEXT, -- JSON存储
     seed_value TEXT,
     sort_order INTEGER NOT NULL DEFAULT 0,
@@ -79,6 +80,7 @@ CREATE TABLE IF NOT EXISTS scenes (
     prompt TEXT NOT NULL,
     storyboard_count INTEGER NOT NULL DEFAULT 1,
     image_url TEXT,
+    image_key TEXT,
     status TEXT NOT NULL DEFAULT 'pending', -- pending, generated, failed
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -107,6 +109,7 @@ CREATE TABLE IF NOT EXISTS storyboards (
     video_prompt TEXT,
     characters TEXT, -- JSON存储
     composed_image TEXT,
+    composed_image_key TEXT,
     video_url TEXT,
     status TEXT NOT NULL DEFAULT 'pending', -- pending, processing, completed, failed
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -235,6 +238,7 @@ CREATE TABLE IF NOT EXISTS character_libraries (
     name TEXT NOT NULL,
     category TEXT,
     image_url TEXT NOT NULL,
+    image_key TEXT,
     description TEXT,
     tags TEXT,
     source_type TEXT NOT NULL DEFAULT 'generated', -- generated, uploaded

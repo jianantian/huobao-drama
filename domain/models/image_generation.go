@@ -63,6 +63,7 @@ const (
 	ProviderMidjourney      ImageProvider = "midjourney"
 	ProviderStableDiffusion ImageProvider = "stable_diffusion"
 	ProviderDALLE           ImageProvider = "dalle"
+	ProviderAliyun          ImageProvider = "aliyun"
 )
 
 // ImageType 图片类型

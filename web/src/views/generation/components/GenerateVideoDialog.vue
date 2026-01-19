@@ -62,6 +62,7 @@
       <el-form-item label="AI 服务">
         <el-select v-model="form.provider" placeholder="选择服务">
           <el-option label="火山引擎" value="volcengine" />
+          <el-option label="阿里云" value="aliyun" />
         </el-select>
       </el-form-item>
 
